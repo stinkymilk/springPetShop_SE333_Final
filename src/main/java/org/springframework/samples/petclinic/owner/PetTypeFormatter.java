@@ -44,6 +44,9 @@ public class PetTypeFormatter implements Formatter<PetType> {
 
 	@Override
 	public String print(PetType petType, Locale locale) {
+		if (petType == null) {
+			return "<null>";
+		}
 		String name = petType.getName();
 		return (name != null) ? name : "<null>";
 	}
