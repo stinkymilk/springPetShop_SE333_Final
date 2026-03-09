@@ -39,11 +39,60 @@ class PetControllerTest {
 	}
 
 	@Test
-	void testProcessCreationFormHasErrors() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/new").param("name", "").param("birthDate", "2025-01-01"))
+	void testInitUpdateForm() throws Exception {
+		mockMvc.perform(get("/owners/1/pets/1/edit"))
 			.andExpect(status().isOk())
-			.andExpect(model().attributeHasErrors("pet"))
+			.andExpect(model().attributeExists("pet"))
 			.andExpect(view().name("pets/createOrUpdatePetForm"));
 	}
 
-}
+	@Test
+	void testProcessCreationFormSuccess() throws Exception {
+		mockMvc.perform(
+				post("/owners/1/pets/new").param("name", "Buddy").param("birthDate", "2020-01-01").param("type", "dog"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/owners/1"));
+	}
+
+	@Test
+	void testProcessCreationFormDuplicateName() throws Exception {
+		mockMvc.perform(post("/owners/1/pets/new").param("name", "Leo") // assuming Leo
+																		// exists
+			.param("birthDate", "2020-01-01")
+			.param("type", "cat"))
+			.andExpect(status().isOk())
+			.andExpect(model().attributeHasFieldErrors("pet", "name"))
+			.andExpect(view().name("pets/createOrUpdatePetForm"));
+	}
+
+	@Test
+	void testProcessCreationFormFutureBirthDate() throws Exception {
+		mockMvc
+			.perform(post("/owners/1/pets/new").param("name", "FuturePet")
+				.param("birthDate", "2030-01-01")
+				.param("type", "dog"))
+			.andExpect(status().isOk())
+			.andExpect(model().attributeHasFieldErrors("pet", "birthDate"))
+			.andExpect(view().name("pets/createOrUpdatePetForm"));
+	}
+
+	@Test
+	void testProcessUpdateFormSuccess() throws Exception {
+		mockMvc
+			.perform(post("/owners/1/pets/1/edit").param("name", "UpdatedLeo")
+				.param("birthDate", "2020-01-01")
+				.param("type", "cat"))
+			.andExpect(status().is3xxRedirection())
+			.andExpect(redirectedUrl("/owners/1"));
+	}
+
+	@Test
+	void testProcessUpdateFormDuplicateName() throws Exception {
+		mockMvc.perform(post("/owners/1/pets/1/edit")
+				.param("name", "Basil")  // assuming Basil exists for owner 1
+				.param("birthDate", "2020-01-01")
+				.param("type", "hamster"))
+			.andExpect(status().isOk())
+			.andExpect(model().attributeHasFieldErrors("pet", "name"))
+			.andExpect(view().name("pets/createOrUpdatePetForm"));
+	}
